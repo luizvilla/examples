@@ -124,7 +124,7 @@ void setup_routine()
 
     /* Then declare tasks */
     uint32_t app_task_number = task.createBackground(loop_application_task);
-    task.createCritical(loop_critical_task, 100);
+    task.createCritical(loop_critical_task, control_task_period);
 
     /* Finally, start tasks */
     task.startBackground(app_task_number);
