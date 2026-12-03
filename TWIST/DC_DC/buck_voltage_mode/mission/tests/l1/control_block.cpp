@@ -26,7 +26,8 @@ double block_step(double reference, double v1_low, double i1_low, double v2_low,
     Measurements m = {static_cast<float>(v1_low), static_cast<float>(i1_low),
                       static_cast<float>(v2_low), static_cast<float>(i2_low),
                       static_cast<float>(v_high), static_cast<float>(i_high)};
-    return control_step(static_cast<float>(reference), m);
+    const float r = static_cast<float>(reference);
+    return control_step({r, r}, m).leg1;
 }
 
 }

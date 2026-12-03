@@ -25,6 +25,18 @@ struct Measurements {
     float i_high;
 };
 
+/** The reference of each leg: the output voltage it regulates, in volts. */
+struct References {
+    float leg1;
+    float leg2;
+};
+
+/** The duty cycle of each leg, between 0 and 1. */
+struct Duties {
+    float leg1;
+    float leg2;
+};
+
 /** Prepare the control law. period_s is the control task period in seconds. */
 void control_init(float period_s);
 
@@ -35,8 +47,9 @@ void control_reset();
  * One control step: called once per control task period while the
  * converter is in power mode.
  *
- * @param reference  output voltage reference, in volts
- * @param m          latest measurements
- * @return duty cycle to apply to both legs, between 0 and 1
+ * @param r  each leg's reference, in volts
+ * @param m  latest measurements
+ * @return each leg's duty cycle, between 0 and 1. One PI gives both legs
+ *         the same duty; two controllers would give each its own.
  */
-float control_step(float reference, const Measurements &m);
+Duties control_step(const References &r, const Measurements &m);

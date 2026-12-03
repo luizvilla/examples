@@ -32,8 +32,9 @@ void control_reset()
     pid.reset();
 }
 
-float control_step(float reference, const Measurements &m)
+Duties control_step(const References &r, const Measurements &m)
 {
     /* Regulate the low-side voltage of leg 1; both legs get the same duty. */
-    return pid.calculateWithReturn(reference, m.v1_low);
+    const float duty = pid.calculateWithReturn(r.leg1, m.v1_low);
+    return {duty, duty};
 }

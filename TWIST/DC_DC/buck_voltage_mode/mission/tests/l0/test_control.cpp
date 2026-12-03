@@ -36,19 +36,27 @@ static Measurements at(float v1_low)
     return m;
 }
 
+/* One PI for both legs: the same reference gives each leg the same duty; leg 1's is checked. */
+static float step(float reference, const Measurements &m)
+{
+    const Duties d = control_step({reference, reference}, m);
+    if (d.leg1 != d.leg2) check("L0-CTL-legs", false, "both legs get the same duty", d.leg2, d.leg1);
+    return d.leg1;
+}
+
 int main()
 {
     control_init(Ts);
 
     /* L0-CTL-01: no error from a fresh start gives zero duty. */
-    float d = control_step(reference, at(reference));
+    float d = step(reference, at(reference));
     check("L0-CTL-01", d == 0.0F, "zero error from reset gives duty 0", d, 0.0);
 
     /* L0-CTL-02: first step with an error is Kp * e * (1 + Ts / Ti). */
     control_reset();
     const double e = 15.0;
     const double first = Kp * e * (1.0 + Ts / Ti);
-    d = control_step(reference, at(0.0F));
+    d = step(reference, at(0.0F));
     check("L0-CTL-02", std::fabs(d - first) < 1e-6, "first step equals Kp*e*(1+Ts/Ti)", d, first);
 
     /* L0-CTL-03: a constant error ramps the duty up, never above 1,
@@ -59,7 +67,7 @@ int main()
     bool monotonic = true, bounded = true;
     float previous = 0.0F;
     for (int n = 0; n < 1000; n++) {
-        d = control_step(reference, at(0.0F));
+        d = step(reference, at(0.0F));
         if (d < previous) monotonic = false;
         if (d > 1.0F) bounded = false;
         if (reached < 0 && d >= 1.0F) reached = n;
@@ -74,18 +82,18 @@ int main()
      * PI holds integral / Ti = 1 / Kp - e (e = 15 V), so one step at -1 V
      * gives 1 - Kp * (e + 1 + Ts / Ti). */
     const double expected_drop = 1.0 - Kp * (e + 1.0 + Ts / Ti);
-    d = control_step(reference, at(reference + 1.0F));
+    d = step(reference, at(reference + 1.0F));
     check("L0-CTL-04", d < 1.0F && std::fabs(d - expected_drop) < 1e-4,
           "no windup: one negative-error step leaves saturation", d, expected_drop);
 
     /* L0-CTL-05: a large negative error saturates at exactly 0. */
     control_reset();
-    for (int n = 0; n < 10; n++) d = control_step(reference, at(60.0F));
+    for (int n = 0; n < 10; n++) d = step(reference, at(60.0F));
     check("L0-CTL-05", d == 0.0F, "large negative error gives duty 0", d, 0.0);
 
     /* L0-CTL-06: reset forgets everything; the first step matches L0-CTL-02. */
     control_reset();
-    d = control_step(reference, at(0.0F));
+    d = step(reference, at(0.0F));
     check("L0-CTL-06", std::fabs(d - first) < 1e-6, "after reset the first step equals L0-CTL-02", d, first);
 
     std::printf("%s: %d failure(s)\n", failures ? "FAILED" : "PASSED", failures);

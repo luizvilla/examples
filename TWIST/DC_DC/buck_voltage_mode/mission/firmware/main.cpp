@@ -201,8 +201,11 @@ void loop_critical_task()
     {
         Measurements m = {V1_low_value, I1_low_value, V2_low_value,
                           I2_low_value, V_high, I_high};
-        duty_cycle = control_step(voltage_reference, m);
-        shield.power.setDutyCycle(ALL,duty_cycle);
+        References r = {voltage_reference, voltage_reference};
+        Duties d = control_step(r, m);
+        duty_cycle = d.leg1;
+        shield.power.setDutyCycle(LEG1, d.leg1);
+        shield.power.setDutyCycle(LEG2, d.leg2);
 
         /* Set POWER ON */
         if (!pwm_enable)
