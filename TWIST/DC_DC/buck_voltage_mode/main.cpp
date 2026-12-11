@@ -43,6 +43,7 @@
 /*--------------Firmware scope--------------------------------- */
 /* Records the critical task's variables for the computer (scope.cpp). */
 #include "scope.h"
+#include "sensors_objects.h"
 
 /*--------------SETUP FUNCTIONS DECLARATION------------------- */
 /* Setups the hardware and software of the system */
@@ -92,11 +93,12 @@ static float32_t Ts = control_task_period * 1e-6;
 enum converter_mode
 {
     IDLEMODE = 0,
-    POWERMODE
+    POWERMODE,
+    OPENLOOPMODE    /* PWM on at Converter/wDuty, the control loop off (calibration points) */
 };
 
-/* Converter mode (data object, writable). Any value other than POWERMODE
- * is treated as IDLEMODE, so an invalid write turns the PWM off. */
+/* Converter mode (data object, writable). Any value other than POWERMODE or
+ * OPENLOOPMODE is treated as IDLEMODE, so an invalid write turns the PWM off. */
 uint8_t mode = IDLEMODE;
 
 /*--------------SETUP FUNCTIONS------------------------------- */
@@ -117,6 +119,7 @@ void setup_routine()
     shield.power.connectCapacitor(ALL);
 
     shield.sensors.enableDefaultTwistSensors();
+    sensors_objects_init();
 
     control_init(Ts);
 
@@ -140,7 +143,7 @@ void setup_routine()
  */
 void loop_application_task()
 {
-    if (mode == POWERMODE)
+    if (mode == POWERMODE || mode == OPENLOOPMODE)
     {
         spin.led.turnOn();
     }
@@ -189,7 +192,21 @@ void loop_critical_task()
     meas_data = shield.sensors.getLatestValue(V_HIGH);
     if (meas_data != NO_VALUE) V_high = meas_data;
 
-    if (mode != POWERMODE)
+    if (mode == OPENLOOPMODE)
+    {
+        float32_t d = open_loop_duty;
+        if (!(d >= 0.0f)) d = 0.0f;              /* also catches NaN */
+        if (d > OPEN_LOOP_DUTY_MAX) d = OPEN_LOOP_DUTY_MAX;
+        duty_cycle = d;
+        shield.power.setDutyCycle(LEG1, d);
+        shield.power.setDutyCycle(LEG2, d);
+        if (!pwm_enable)
+        {
+            pwm_enable = true;
+            shield.power.start(ALL);
+        }
+    }
+    else if (mode != POWERMODE)
     {
         if (pwm_enable == true)
         {
