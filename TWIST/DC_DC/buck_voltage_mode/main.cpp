@@ -216,6 +216,9 @@ void loop_critical_task()
     }
     else
     {
+        /* Each power-on starts the PI from zero: with the duty of the last run on an empty output
+         * capacitor, the inrush tripped the I1_LOW comparator (Core's safety, W10's bench session). */
+        if (!pwm_enable) control_reset();
         Measurements m = {V1_low_value, I1_low_value, V2_low_value,
                           I2_low_value, V_high, I_high};
         References r = {voltage_reference, voltage_reference};

@@ -17,7 +17,7 @@ static const float Ti = 7.5175e-5F;
 static const float Td = 0.0F;
 static const float N = 0.0F;
 static const float lower_bound = 0.0F;
-static const float upper_bound = 1.0F;
+static const float upper_bound = 0.9F;   /* as the open loop: a high side cannot stay on at 100 % */
 
 static Pid pid;
 
